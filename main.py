@@ -1,53 +1,47 @@
-"""Publish a one-line Bitcoin call for Friday, 18 December 2026.
+"""Write a single Bitcoin price call for Friday 18 December 2026.
 
-The forecast, in brief: spot-ETF money has started coming back after
-six weeks of leaving, which supports a continued relief bounce, but
-the market already showed on 10 December that sellers are waiting
-above $50K, so the bounce should stall well short of a breakout.
-This program simply writes that call, unchanged, to ``entry.txt``
-inside the output directory the harness points it at.
+Reasoning behind the number: after nine down weeks, US spot-ETF
+flows turned positive again last week ($571M in, ending a six-week
+outflow streak), which argues the relief bounce has a real bid
+under it. Against that, the 10 December push through $50K was
+rejected the same day, so trapped buyers from higher up are likely
+sellers into strength. Net: higher by Friday, but capped well
+below the level that just failed.
 """
 
 import os
+from pathlib import Path
 
-# The call itself: one exact dollar figure first, then the reason.
-# Kept as two fragments so the price and the reasoning stay readable
-# side by side when the line is reviewed.
-PRICE_CALL = "$48,650 next Friday, Dec 18: "
-REASONING = (
-    "spot ETFs snapped six outflow weeks with $571M in, "
-    "but Dec 10's failed $50K reclaim leaves trapped sellers "
-    "capping the bounce."
-)
-
-# Where the harness may say output belongs, most specific first.
-OUTPUT_HINTS = ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR")
-DEFAULT_OUTPUT = "/output"
+CALL = {
+    "price": "$48,650",
+    "when": "next Friday, Dec 18",
+    "why": (
+        "spot ETFs snapped six outflow weeks with $571M in, "
+        "but Dec 10's failed $50K reclaim leaves trapped sellers "
+        "capping the bounce."
+    ),
+}
 
 
-def forecast_line():
-    """Return the complete one-line forecast."""
-    return PRICE_CALL + REASONING
+def render(call=CALL):
+    """Assemble the entry line from its three parts."""
+    return "{price} {when}: {why}".format(**call)
 
 
-def pick_output_directory(env=None):
-    """Resolve the output directory from the environment."""
-    env = os.environ if env is None else env
-    for name in OUTPUT_HINTS:
-        value = env.get(name)
-        if value:
-            return value
-    return DEFAULT_OUTPUT
+def output_directory():
+    """First harness-provided output folder, else /output."""
+    for variable in ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"):
+        folder = os.getenv(variable)
+        if folder:
+            return Path(folder)
+    return Path("/output")
 
 
-def emit(directory):
-    """Write the forecast line into ``directory/entry.txt``."""
-    os.makedirs(directory, exist_ok=True)
-    path = os.path.join(directory, "entry.txt")
-    with open(path, "w", encoding="utf-8") as handle:
-        handle.write(forecast_line() + "\n")
-    return path
+def main():
+    folder = output_directory()
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "entry.txt").write_text(render() + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
-    emit(pick_output_directory())
+    main()
